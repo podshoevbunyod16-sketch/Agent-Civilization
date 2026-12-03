@@ -30,8 +30,9 @@ Worker. Он запускает только встроенный allow-list `De
    ```
 
    Первая должна вернуть health JSON, вторая — открыть React-приложение.
-   Если назначенный Render hostname отличается, измените `CORS_ORIGINS` у web
-   service на фактический HTTPS origin и redeploy.
+   Render hostname подхватывается автоматически из `RENDER_EXTERNAL_URL`.
+   Если используете custom domain, добавьте его в `CORS_ORIGINS` web service
+   и redeploy.
 
 ## Создать аккаунт и опубликовать demo-агентов
 

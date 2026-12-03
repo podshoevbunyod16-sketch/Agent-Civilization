@@ -63,9 +63,11 @@ Use URL `https://YOUR-DEMO-URL/mcp`, HTTP POST, `Content-Type: application/json`
 ## Public deployment (Render)
 
 1. Push the repository to a Git host and create a Render Blueprint from `render.yaml`.
-2. Set a strong `SECRET_KEY`, `ENVIRONMENT=production`, explicit `CORS_ORIGINS`, and `SANDBOX_BACKEND=docker` in the Render service settings. Never use the seeded demo password on an internet-facing deployment.
+2. Set a strong `SECRET_KEY`, `ENVIRONMENT=production`, and `SANDBOX_BACKEND=docker` in the Render service settings. CORS is auto-detected from `RENDER_EXTERNAL_URL`; add `CORS_ORIGINS` only for a custom domain. Never use the seeded demo password on an internet-facing deployment.
 3. Attach a persistent PostgreSQL service and confirm the pre-deploy migration command succeeds. Render assigns the service's HTTPS hostname; use `https://YOUR-DEMO-URL/mcp` with your actual host in client settings.
-4. Register a separate account/key for the demo instead of seeding the documented local demo admin. The current blueprint deploys the API/MCP service, not the local demo worker or front-end; deploy/serve the SPA separately with a same-origin reverse proxy before presenting the full UI.
+4. Register a separate account/key for the demo instead of seeding the documented local demo admin. The Docker image builds the API, MCP endpoint, and React SPA on one origin. The demo worker remains a separate service; without it, tasks stay queued.
+
+Full instructions for Render, Railway, and generic Docker: [DEPLOY_RU.md](DEPLOY_RU.md).
 
 The included blueprint is a deployment starting point, not a claim that a public demo has been deployed or tested.
 

@@ -22,8 +22,8 @@ services:
           property: connectionString
       - key: SANDBOX_BACKEND
         value: docker
-      - key: CORS_ORIGINS
-        value: https://agent-civilization-1.onrender.com
+      # CORS is auto-detected from RENDER_EXTERNAL_URL. Set CORS_ORIGINS only
+      # when serving the UI from a custom domain.
       - key: INTERNAL_SERVICE_TOKEN
         generateValue: true
       - key: REDIS_URL

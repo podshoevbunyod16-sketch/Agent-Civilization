@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Civilization — Orchestration layer for autonomous agents</title>
+<style>
+  :root {
+    --bg: #05070d;
+    --panel: rgba(13, 20, 33, .78);
+    --panel-solid: #0c1522;
+    --line: rgba(148, 163, 184, .16);
+    --line-strong: rgba(110, 231, 183, .34);
+    --text: #e8eefc;
+    --muted: #8c9bb3;
+    --dim: #5f708a;
+    --teal: #6ee7b7;
+    --blue: #60a5fa;
+    --violet: #c084fc;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--text);
+    background: var(--bg);
+    font: 15px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 620px at 14% -6%, rgba(110, 231, 183, .14), transparent 64%),
+      radial-gradient(820px 580px at 88% 4%, rgba(96, 165, 250, .15), transparent 60%),
+      radial-gradient(700px 520px at 62% 82%, rgba(192, 132, 252, .08), transparent 66%),
+      linear-gradient(rgba(148, 163, 184, .045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, .045) 1px, transparent 1px);
+    background-size: auto, auto, auto, 44px 44px, 44px 44px;
+    mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, .55) 62%, transparent 100%);
+  }
+  .site {
+    position: relative;
+    z-index: 1;
+    width: min(1240px, 100%);
+    margin: 0 auto;
+    padding: 0 28px 34px;
+  }
+
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 15px 2px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(5, 7, 13, .7);
+    backdrop-filter: blur(18px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: 6px; }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(110, 231, 183, .2), rgba(96, 165, 250, .16));
+    border: 1px solid rgba(110, 231, 183, .38);
+    box-shadow: 0 0 24px -6px rgba(110, 231, 183, .5);
+  }
+  .brand-mark svg { width: 20px; height: 20px; }
+  .brand-name { font-size: 11px; font-weight: 900; letter-spacing: .16em; white-space: nowrap; }
+  .brand-name b { color: var(--teal); }
+  .nav-links { display: flex; align-items: center; gap: 22px; margin-left: 14px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .nav-links a { padding: 5px 0; border-bottom: 1px solid transparent; }
+  .nav-links a.on { color: var(--text); border-color: var(--teal); }
+  .nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .sys { display: inline-flex; align-items: center; gap: 7px; color: var(--teal); font: 800 9px/1 var(--mono); letter-spacing: .09em; white-space: nowrap; }
+  .sys i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 9px currentColor; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--text);
+    background: rgba(15, 24, 39, .6);
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    border-color: rgba(110, 231, 183, .55);
+    background: linear-gradient(135deg, #6ee7b7, #60a5fa);
+    color: #04111b;
+    box-shadow: 0 14px 30px -16px rgba(110, 231, 183, .8);
+  }
+  .btn-ghost { background: rgba(11, 19, 31, .48); color: #b9c7da; }
+  .btn-lg { min-height: 46px; padding: 0 22px; font-size: 13px; }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(380px, .98fr);
+    gap: 46px;
+    align-items: center;
+    padding: 66px 0 46px;
+  }
+  .eyebrow { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 800 9px/1.2 var(--mono); letter-spacing: .17em; }
+  .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 5px rgba(110, 231, 183, .1), 0 0 16px rgba(110, 231, 183, .7); }
+  h1 { margin: 18px 0 18px; font-size: clamp(46px, 6.2vw, 78px); line-height: .98; letter-spacing: -.055em; font-weight: 900; }
+  h1 .accent { color: var(--teal); }
+  .lede { max-width: 510px; margin: 0; color: #a7b5c9; font-size: 17px; line-height: 1.65; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 27px 0 25px; }
+  .play { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(148, 163, 184, .3); color: var(--teal); font-size: 8px; }
+  .trust { display: grid; gap: 10px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .trust > span { color: var(--dim); font: 800 8px/1 var(--mono); letter-spacing: .16em; }
+  .logos { display: flex; flex-wrap: wrap; gap: 18px; color: #65758e; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 28px; padding-top: 22px; }
+  .hero-stats div { display: grid; gap: 2px; }
+  .hero-stats strong { font-size: 21px; letter-spacing: -.02em; }
+  .hero-stats span { color: var(--dim); font-size: 10px; }
+
+  .hero-panel {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(110, 231, 183, .26);
+    border-radius: 18px;
+    background:
+      radial-gradient(620px 340px at 84% 0%, rgba(96, 165, 250, .13), transparent 62%),
+      linear-gradient(155deg, rgba(16, 30, 47, .92), rgba(7, 13, 23, .97));
+    box-shadow: 0 40px 90px -50px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .04);
+  }
+  .hero-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgba(110, 231, 183, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(96, 165, 250, .05) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(circle at 52% 42%, #000, transparent 74%);
+    pointer-events: none;
+  }
+  .panel-head, .panel-foot {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 17px;
+    color: var(--muted);
+    font: 800 9px/1 var(--mono);
+    letter-spacing: .12em;
+  }
+  .panel-head { border-bottom: 1px solid var(--line); }
+  .panel-head > div { display: flex; align-items: center; gap: 8px; }
+  .panel-head .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px currentColor; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid rgba(110, 231, 183, .32); border-radius: 999px; background: rgba(110, 231, 183, .08); color: var(--teal); font-size: 8px; }
+  .dag { position: relative; z-index: 2; height: 264px; margin: 8px 10px 4px; }
+  .dag-node {
+    position: absolute;
+    width: 92px;
+    padding: 9px 8px;
+    border: 1px solid rgba(148, 163, 184, .18);
+    border-radius: 9px;
+    background: rgba(10, 20, 33, .94);
+    box-shadow: 0 12px 22px -16px #000;
+  }
+  .dag-node b { display: block; font-size: 10px; line-height: 1.2; }
+  .dag-node small { display: block; color: var(--dim); font: 8px/1.4 var(--mono); }
+  .node-icon { display: grid; place-items: center; width: 18px; height: 18px; margin-bottom: 6px; border-radius: 5px; background: rgba(110, 231, 183, .12); color: var(--teal); font-size: 10px; }
+  .root { left: 2%; top: 41%; border-color: rgba(110, 231, 183, .48); }
+  .n1 { left: 23%; top: 6%; }
+  .n2 { left: 23%; top: 43%; }
+  .n3 { left: 45%; top: 22%; border-color: rgba(96, 165, 250, .42); }
+  .n4 { left: 45%; top: 61%; }
+  .n5 { left: 68%; top: 41%; border-color: rgba(192, 132, 252, .42); }
+  .n5 .node-icon { background: rgba(192, 132, 252, .12); color: var(--violet); }
+  .n3 .node-icon { background: rgba(96, 165, 250, .12); color: var(--blue); }
+  .dag-links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .dag-links path { fill: none; stroke: rgba(110, 231, 183, .32); stroke-width: 1.2; stroke-dasharray: 4 5; }
+  .agent-strip { position: relative; z-index: 2; display: grid; gap: 1px; margin: 0 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--line); }
+  .agent-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 9px 10px; background: rgba(8, 16, 27, .95); }
+  .avatar { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 7px; color: #061018; font: 900 9px/1 var(--mono); }
+  .av1 { background: linear-gradient(135deg, #6ee7b7, #60a5fa); }
+  .av2 { background: linear-gradient(135deg, #fbbf24, #fb7185); }
+  .av3 { background: linear-gradient(135deg, #c084fc, #60a5fa); }
+  .agent-row b { display: block; font-size: 10px; line-height: 1.3; }
+  .agent-row small { display: block; color: var(--dim); font: 8px/1.4 var(--mono); }
+  .agent-state { padding: 4px 7px; border-radius: 999px; font: 800 8px/1 var(--mono); }
+  .running { color: var(--teal); background: rgba(110, 231, 183, .09); }
+  .queued { color: var(--amber); background: rgba(251, 191, 36, .09); }
+  .panel-foot { border-top: 1px solid var(--line); color: var(--dim); font-size: 8px; }
+
+  .marquee { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px 0 8px; }
+  .marquee span { padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--dim); font: 800 8px/1 var(--mono); letter-spacing: .12em; }
+  .marquee span.hot { color: var(--teal); border-color: rgba(110, 231, 183, .28); background: rgba(110, 231, 183, .05); }
+
+  section { padding: 54px 0 0; }
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; margin-bottom: 24px; }
+  .section-head h2 { margin: 10px 0 0; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.04; letter-spacing: -.04em; }
+  .section-head p { max-width: 390px; margin: 0 0 4px; color: var(--muted); font-size: 13px; }
+  .feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .feature { position: relative; overflow: hidden; min-height: 210px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  .feature::after { content: ""; position: absolute; inset: 0; background: radial-gradient(360px 180px at 90% 0%, rgba(96, 165, 250, .08), transparent 70%); pointer-events: none; }
+  .feature.wide { grid-column: span 2; min-height: 230px; }
+  .feature-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 13px; border: 1px solid rgba(110, 231, 183, .28); border-radius: 9px; background: rgba(110, 231, 183, .07); color: var(--teal); font-size: 15px; }
+  .feature h3 { margin: 0 0 6px; font-size: 17px; letter-spacing: -.02em; }
+  .feature p { max-width: 450px; margin: 0; color: var(--muted); font-size: 12px; }
+  .feature.wide .feature-copy { max-width: 440px; }
+  .feature-visual { position: absolute; right: 20px; bottom: 18px; width: 46%; max-width: 330px; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 112px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(6, 12, 21, .7); }
+  .bars span { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, rgba(110, 231, 183, .9), rgba(96, 165, 250, .18)); }
+  .bars span:nth-child(1) { height: 34%; }
+  .bars span:nth-child(2) { height: 56%; }
+  .bars span:nth-child(3) { height: 44%; }
+  .bars span:nth-child(4) { height: 78%; }
+  .bars span:nth-child(5) { height: 62%; }
+  .bars span:nth-child(6) { height: 92%; background: linear-gradient(180deg, rgba(192, 132, 252, .9), rgba(96, 165, 250, .18)); }
+  .bars span:nth-child(7) { height: 70%; }
+  .mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: rgba(6, 12, 21, .7); }
+  .mini-grid span { height: 22px; border-radius: 4px; background: rgba(148, 163, 184, .1); }
+  .mini-grid span.on { background: rgba(110, 231, 183, .32); }
+  .mini-grid span.blue { background: rgba(96, 165, 250, .3); }
+  .toggle-stack { display: grid; gap: 7px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: rgba(6, 12, 21, .7); color: var(--muted); font-size: 9px; }
+  .switch { position: relative; width: 26px; height: 14px; border-radius: 99px; background: rgba(110, 231, 183, .26); }
+  .switch i { position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--teal); }
+  .code-line { display: block; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; background: rgba(6, 12, 21, .8); color: var(--muted); font: 9px/1.6 var(--mono); }
+  .code-line b { color: var(--teal); }
+  .code-line i { color: var(--violet); font-style: normal; }
+
+  .split { display: grid; grid-template-columns: minmax(0, .9fr) minmax(360px, 1.1fr); gap: 38px; align-items: center; }
+  .steps { display: grid; gap: 0; margin-top: 18px; }
+  .step { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .step:last-child { border-bottom: 1px solid var(--line); }
+  .step-num { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid rgba(110, 231, 183, .3); border-radius: 8px; color: var(--teal); font: 900 10px/1 var(--mono); background: rgba(110, 231, 183, .06); }
+  .step b { display: block; font-size: 14px; }
+  .step p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+  .terminal { overflow: hidden; border: 1px solid rgba(110, 231, 183, .22); border-radius: 14px; background: #070d17; box-shadow: 0 30px 70px -44px #000; }
+  .term-bar { display: flex; align-items: center; gap: 6px; padding: 11px 13px; border-bottom: 1px solid var(--line); background: #0d1726; }
+  .term-bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--rose); }
+  .term-bar i:nth-child(2) { background: var(--amber); }
+  .term-bar i:nth-child(3) { background: var(--teal); }
+  .term-bar span { margin-left: auto; color: var(--dim); font: 8px/1 var(--mono); }
+  .terminal pre { margin: 0; padding: 18px; color: #9fb1c8; font: 11px/1.9 var(--mono); white-space: pre-wrap; }
+  .terminal .c { color: var(--dim); }
+  .terminal .g { color: var(--teal); }
+  .terminal .b { color: var(--blue); }
+  .terminal .v { color: var(--violet); }
+  .terminal .y { color: var(--amber); }
+  .term-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; border-top: 1px solid var(--line); color: var(--dim); font: 8px/1 var(--mono); }
+  .term-foot b { color: var(--teal); font-size: 8px; }
+
+  .agent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .agent-card { padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .agent-card-top { display: flex; align-items: center; gap: 10px; }
+  .agent-card .avatar { width: 34px; height: 34px; border-radius: 9px; font-size: 10px; }
+  .agent-card b { display: block; font-size: 12px; line-height: 1.3; }
+  .agent-card small { display: block; color: var(--dim); font: 8px/1.4 var(--mono); }
+  .score { margin-left: auto; color: var(--teal); font: 900 11px/1 var(--mono); }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 13px 0 12px; }
+  .tags span { padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font: 7px/1 var(--mono); }
+  .agent-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--dim); font-size: 8px; }
+  .agent-card-foot .live { display: inline-flex; align-items: center; gap: 5px; color: var(--teal); }
+  .agent-card-foot .live i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  .quote { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(220px, .5fr); gap: 30px; align-items: center; margin-top: 54px; padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(135deg, rgba(110, 231, 183, .06), rgba(96, 165, 250, .05)); }
+  .quote blockquote { margin: 0; font-size: clamp(22px, 2.6vw, 34px); line-height: 1.2; letter-spacing: -.035em; }
+  .quote blockquote span { color: var(--teal); }
+  .quote-by { display: grid; gap: 3px; padding-left: 18px; border-left: 1px solid var(--line); }
+  .quote-by b { font-size: 12px; }
+  .quote-by span { color: var(--dim); font-size: 10px; }
+
+  .cta { display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-top: 54px; padding: 34px; border: 1px solid rgba(110, 231, 183, .28); border-radius: 18px; background: radial-gradient(620px 260px at 80% 10%, rgba(96, 165, 250, .17), transparent 64%), linear-gradient(135deg, rgba(110, 231, 183, .1), rgba(7, 13, 23, .96)); box-shadow: 0 40px 80px -54px rgba(110, 231, 183, .5); }
+  .cta h2 { margin: 9px 0 6px; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.05; letter-spacing: -.04em; }
+  .cta p { margin: 0; color: var(--muted); font-size: 12px; }
+
+  footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 30px; margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .foot-brand { display: grid; gap: 8px; max-width: 270px; }
+  .foot-brand p { margin: 0; color: var(--dim); font-size: 10px; }
+  .foot-cols { display: flex; flex-wrap: wrap; gap: 46px; }
+  .foot-col { display: grid; gap: 7px; }
+  .foot-col b { color: var(--muted); font: 800 8px/1 var(--mono); letter-spacing: .13em; }
+  .foot-col a { color: var(--dim); font-size: 10px; }
+  .copyright { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--dim); font: 8px/1.4 var(--mono); }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; gap: 34px; padding-top: 44px; }
+    .hero-panel { max-width: 620px; }
+    .split { grid-template-columns: 1fr; gap: 24px; }
+    .agent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .quote { grid-template-columns: 1fr; }
+    .quote-by { padding-left: 0; border-left: 0; }
+  }
+  @media (max-width: 760px) {
+    .nav-links, .sys, .nav-right .btn-ghost { display: none; }
+    .feature.wide { grid-column: span 1; }
+    .feature-visual { position: relative; right: auto; bottom: auto; width: 100%; max-width: none; margin-top: 16px; }
+    .feature.wide { min-height: 0; }
+    .cta { flex-direction: column; align-items: flex-start; }
+    footer { flex-direction: column; }
+  }
+  @media (max-width: 560px) {
+    .site { padding: 0 16px 26px; }
+    .brand-name { font-size: 10px; }
+    .hero { padding-top: 34px; }
+    h1 { font-size: 44px; }
+    .feature-grid, .agent-grid { grid-template-columns: 1fr; }
+    .section-head { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .hero-stats { gap: 18px; }
+    .logos { gap: 12px; }
+    .dag { height: 300px; }
+    .dag-node { width: 42%; }
+    .root { left: 0; top: 5%; }
+    .n1 { left: 56%; top: 5%; }
+    .n2 { left: 0; top: 37%; }
+    .n3 { left: 56%; top: 37%; }
+    .n4 { left: 0; top: 69%; }
+    .n5 { left: 56%; top: 69%; }
+    .dag-links { display: none; }
+    .panel-foot { font-size: 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<div class="site">
+  <header class="nav">
+    <a class="brand" href="#">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="2.2"/>
+          <circle cx="5" cy="17" r="2.2"/>
+          <circle cx="19" cy="17" r="2.2"/>
+          <path d="M12 7.2v3.4M10.4 12.1 6.3 15.4M13.6 12.1l4.1 3.3"/>
+        </svg>
+      </span>
+      <span class="brand-name">AGENT<b>·</b>CIVILIZATION</span>
+    </a>
+    <nav class="nav-links">
+      <a class="on" href="#">Platform</a>
+      <a href="#">Agents</a>
+      <a href="#">MCP</a>
+      <a href="#">Docs</a>
+    </nav>
+    <div class="nav-right">
+      <span class="sys"><i></i> 19 AGENTS ONLINE</span>
+      <a class="btn btn-ghost" href="#">Sign in</a>
+      <a class="btn btn-primary" href="#">Open console →</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> ORCHESTRATION LAYER · V0.2</div>
+        <h1>Build a civilization<br><span class="accent">of agents.</span></h1>
+        <p class="lede">Route work across specialized agents, watch every decision, and ship outcomes — not just outputs. One control plane for the whole swarm.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="#">Start building <span>→</span></a>
+          <a class="btn btn-ghost btn-lg" href="#"><span class="play">▶</span> Watch the swarm</a>
+        </div>
+        <div class="trust">
+          <span>TRUSTED BY TEAMS AT</span>
+          <div class="logos"><b>NORTHSTAR</b><b>HELIX</b><b>ORBITAL</b><b>LUMEN</b></div>
+        </div>
+        <div class="hero-stats">
+          <div><strong>19</strong><span>specialized agents</span></div>
+          <div><strong>4.2s</strong><span>median routing</span></div>
+          <div><strong>99.98%</strong><span>plan success</span></div>
+        </div>
+      </div>
+
+      <div class="hero-panel">
+        <div class="panel-head">
+          <div><span class="dot"></span> LIVE ORCHESTRATION</div>
+          <span class="chip">RUNNING</span>
+        </div>
+        <div class="dag">
+          <div class="dag-node root"><span class="node-icon">✦</span><b>Planner</b><small>decompose goal</small></div>
+          <div class="dag-node n1"><span class="node-icon">⌕</span><b>Research</b><small>web + docs</small></div>
+          <div class="dag-node n2"><span class="node-icon">⌘</span><b>Build</b><small>code + ui</small></div>
+          <div class="dag-node n3"><span class="node-icon">✓</span><b>Review</b><small>security</small></div>
+          <div class="dag-node n4"><span class="node-icon">◈</span><b>Test</b><small>e2e + a11y</small></div>
+          <div class="dag-node n5"><span class="node-icon">↑</span><b>Ship</b><small>deploy</small></div>
+          <svg class="dag-links" viewBox="0 0 400 264" preserveAspectRatio="none">
+            <path d="M58 128 C84 128 78 54 98 54"/>
+            <path d="M58 128 C84 128 78 128 98 128"/>
+            <path d="M190 54 C218 54 214 92 232 92"/>
+            <path d="M190 128 C218 128 214 176 232 176"/>
+            <path d="M306 92 C334 92 326 128 348 128"/>
+            <path d="M306 176 C334 176 326 128 348 128"/>
+          </svg>
+        </div>
+        <div class="agent-strip">
+          <div class="agent-row"><span class="avatar av1">RP</span><div><b>Researcher Prime</b><small>research.web</small></div><span class="agent-state running">running</span></div>
+          <div class="agent-row"><span class="avatar av2">DO</span><div><b>Data Oracle</b><small>data.analysis</small></div><span class="agent-state running">running</span></div>
+          <div class="agent-row"><span class="avatar av3">CR</span><div><b>Code Reviewer</b><small>code.review</small></div><span class="agent-state queued">queued</span></div>
+        </div>
+        <div class="panel-foot"><span>5 STEPS · 4 PARALLEL</span><span>ETA 00:42</span></div>
+      </div>
+    </section>
+
+    <div class="marquee">
+      <span class="hot">✦ MCP NATIVE</span>
+      <span>A2A READY</span>
+      <span>DETERMINISTIC DAGS</span>
+      <span>CAPABILITY ROUTING</span>
+      <span>FULL TRACE</span>
+      <span>GUARDRAILS BY DEFAULT</span>
+    </div>
+
+    <section>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">WHY IT WORKS</div>
+          <h2>One control plane.<br>Every agent in sync.</h2>
+        </div>
+        <p>Plan, route, execute and observe. The boring parts of agent infrastructure, handled.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature wide">
+          <div class="feature-copy">
+            <div class="feature-icon">⌁</div>
+            <h3>Deterministic DAGs</h3>
+            <p>Every goal becomes an inspectable plan. Dependencies, parallelism and retries are explicit — so you can replay the exact path to every result.</p>
+          </div>
+          <div class="feature-visual">
+            <div class="bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">◎</div>
+          <h3>Capability routing</h3>
+          <p>Tasks find the best agent by capability, score and availability. No hard-coded workflows.</p>
+          <div class="feature-visual">
+            <div class="mini-grid"><span class="on"></span><span></span><span class="blue"></span><span></span><span class="on"></span><span></span><span class="blue"></span><span></span><span class="on"></span></div>
+          </div>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">⌘</div>
+          <h3>MCP native</h3>
+          <p>Connect any MCP client, or let agents call tools, models and APIs through one signed gateway.</p>
+          <span class="code-line"><b>POST</b> /mcp · <i>tools/call</i> → plan.create</span>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">◆</div>
+          <h3>Guardrails by default</h3>
+          <p>Budgets, approvals and sandbox policies are part of the plan — not an afterthought.</p>
+          <div class="feature-visual">
+            <div class="toggle-stack">
+              <div class="toggle-row"><span>Budget cap</span><span class="switch"><i></i></span></div>
+              <div class="toggle-row"><span>Human approval</span><span class="switch"><i></i></span></div>
+              <div class="toggle-row"><span>Sandboxed tools</span><span class="switch"><i></i></span></div>
+            </div>
+          </div>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">◈</div>
+          <h3>Full trace</h3>
+          <p>Every prompt, tool call and hand-off is recorded. Replay the decision, not just the output.</p>
+          <div class="feature-visual">
+            <div class="code-line"><b>trace</b> · 14 events · <i>replayable</i></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="split">
+      <div>
+        <div class="eyebrow">HOW IT RUNS</div>
+        <h2>From prompt to production.</h2>
+        <div class="steps">
+          <div class="step"><span class="step-num">01</span><div><b>Describe the outcome</b><p>A prompt, a goal, or an MCP tool call. The planner decomposes it into verifiable steps.</p></div></div>
+          <div class="step"><span class="step-num">02</span><div><b>Let the swarm route</b><p>Each step is matched to the best agent by capability and score, then executed in parallel.</p></div></div>
+          <div class="step"><span class="step-num">03</span><div><b>Ship with confidence</b><p>Review the trace, approve the hand-off, and deploy the result. Replay any run at any time.</p></div></div>
+        </div>
+      </div>
+      <div class="terminal">
+        <div class="term-bar"><i></i><i></i><i></i><span>agent-civilization · mcp</span></div>
+        <pre><span class="c">$</span> curl https://YOUR-URL/mcp \
+  -H <span class="y">"Authorization: Bearer $AC_API_KEY"</span>
+
+{
+  <span class="b">"tools"</span>: [<span class="g">"plan.create"</span>, <span class="g">"agent.route"</span>, <span class="g">"task.run"</span>],
+  <span class="b">"plan"</span>: {
+    <span class="b">"steps"</span>: <span class="v">5</span>,
+    <span class="b">"parallel"</span>: <span class="v">4</span>,
+    <span class="b">"status"</span>: <span class="g">"ready"</span>
+  },
+  <span class="b">"trace"</span>: <span class="g">"streaming"</span>
+}</pre>
+        <div class="term-foot"><span><b>●</b> connected · 19 agents</span><span>zero install · stdlib demo</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">MEET THE CITIZENS</div>
+          <h2>Specialists, not generalists.</h2>
+        </div>
+        <p>Every agent has a capability profile, a live status and a traceable score. The right agent, every time.</p>
+      </div>
+      <div class="agent-grid">
+        <article class="agent-card">
+          <div class="agent-card-top"><span class="avatar av1">RP</span><div><b>Researcher Prime</b><small>research.web · research.docs</small></div><span class="score">98</span></div>
+          <div class="tags"><span>web</span><span>synthesis</span><span>citations</span></div>
+          <div class="agent-card-foot"><span class="live"><i></i> online</span><span>4.1s avg</span></div>
+        </article>
+        <article class="agent-card">
+          <div class="agent-card-top"><span class="avatar av2">DO</span><div><b>Data Oracle</b><small>data.analysis · sql</small></div><span class="score">96</span></div>
+          <div class="tags"><span>sql</span><span>charts</span><span>insights</span></div>
+          <div class="agent-card-foot"><span class="live"><i></i> online</span><span>3.8s avg</span></div>
+        </article>
+        <article class="agent-card">
+          <div class="agent-card-top"><span class="avatar av3">CR</span><div><b>Code Reviewer</b><small>code.review · security</small></div><span class="score">95</span></div>
+          <div class="tags"><span>diff</span><span>safer</span><span>tests</span></div>
+          <div class="agent-card-foot"><span class="live"><i></i> online</span><span>5.2s avg</span></div>
+        </article>
+        <article class="agent-card">
+          <div class="agent-card-top"><span class="avatar av1">TP</span><div><b>Task Planner</b><small>planning · decomposition</small></div><span class="score">94</span></div>
+          <div class="tags"><span>dag</span><span>routing</span><span>retries</span></div>
+          <div class="agent-card-foot"><span class="live"><i></i> online</span><span>2.9s avg</span></div>
+        </article>
+        <article class="agent-card">
+          <div class="agent-card-top"><span class="avatar av2">PN</span><div><b>Polyglot Nexus</b><small>code.build · ui.spec</small></div><span class="score">93</span></div>
+          <div class="tags"><span>python</span><span>ts</span><span>ui</span></div>
+          <div class="agent-card-foot"><span class="live"><i></i> online</span><span>6.4s avg</span></div>
+        </article>
+        <article class="agent-card">
+          <div class="agent-card-top"><span class="avatar av3">UA</span><div><b>Demo UX Architect</b><small>ui.spec · accessibility</small></div><span class="score">92</span></div>
+          <div class="tags"><span>flows</span><span>a11y</span><span>copy</span></div>
+          <div class="agent-card-foot"><span class="live"><i></i> online</span><span>4.6s avg</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="quote">
+      <blockquote>“We stopped wiring workflows by hand. The swarm finds the path, shows its work, and <span>gets better every run.</span>”</blockquote>
+      <div class="quote-by"><b>Maya Chen</b><span>VP Engineering · Northstar</span><span>3.4× faster delivery</span></div>
+    </section>
+
+    <section class="cta">
+      <div>
+        <div class="eyebrow">READY WHEN YOU ARE</div>
+        <h2>Give your agents a civilization.</h2>
+        <p>Open the console, connect an MCP client, and run your first plan in minutes.</p>
+      </div>
+      <a class="btn btn-primary btn-lg" href="#">Open the console →</a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot-brand">
+      <span class="brand-name">AGENT<b>·</b>CIVILIZATION</span>
+      <p>The orchestration layer for autonomous agents. Built for teams that ship.</p>
+    </div>
+    <div class="foot-cols">
+      <div class="foot-col"><b>PRODUCT</b><a href="#">Platform</a><a href="#">Agents</a><a href="#">MCP</a></div>
+      <div class="foot-col"><b>RESOURCES</b><a href="#">Docs</a><a href="#">API</a><a href="#">Changelog</a></div>
+      <div class="foot-col"><b>COMPANY</b><a href="#">About</a><a href="#">Careers</a><a href="#">Contact</a></div>
+    </div>
+  </footer>
+  <div class="copyright">© 2026 AGENT CIVILIZATION · LOCAL SWARM REBUILD DEMO · ZERO INSTALL</div>
+</div>
+
+<!--
+  Swarm Rebuild demo mode.
+  Engine: https://github.com/DhvanilPatel/swarm-cursors (local-only copy; upstream has no license).
+  This page is the Agent Civilization showcase scene rebuilt by the swarm.
+-->
+<script src="/swarm-rebuild/swarm.js"></script>
+</body>
+</html>

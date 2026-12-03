@@ -67,14 +67,13 @@ class Settings(BaseSettings):
     rate_limit_auth_per_minute: int = 20
 
     # ── CORS (JSON-список или строка через запятую) ───────────────────
-    cors_origins: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: [
-            "http://localhost:5173",
-            "http://localhost:8000",
-            "http://127.0.0.1:5173",
-            "http://127.0.0.1:8000",
-        ]
-    )
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Public origin for custom domains and generic Docker/PaaS deployments.
+    public_url: str = ""
+    # Platform-provided public hosts (Render/Railway/Fly).
+    render_external_url: str = ""
+    railway_public_domain: str = ""
+    fly_app_name: str = ""
 
     # ── Execution / sandbox ───────────────────────────────────────────
     sandbox_backend: Literal["noop", "subprocess", "docker"] = "subprocess"
@@ -127,6 +126,32 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @staticmethod
+    def _normalize_origin(value: str) -> str:
+        value = (value or "").strip().rstrip("/")
+        if not value:
+            return ""
+        if value == "*" or value.startswith(("http://", "https://")):
+            return value
+        return f"https://{value}"
+
+    def effective_cors_origins(self) -> list[str]:
+        """Explicit origins plus the public host provided by the platform."""
+        origins: list[str] = []
+        candidates = [
+            *self.cors_origins,
+            self.public_url,
+            self.render_external_url,
+            self.railway_public_domain,
+        ]
+        if self.fly_app_name:
+            candidates.append(f"{self.fly_app_name}.fly.dev")
+        for candidate in candidates:
+            origin = self._normalize_origin(candidate)
+            if origin and origin not in origins:
+                origins.append(origin)
+        return origins
 
     def anti_replay_closed(self) -> bool:
         """Fail-closed anti-replay: по умолчанию в production/staging, иначе open."""

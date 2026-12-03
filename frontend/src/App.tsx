@@ -18,6 +18,7 @@ import Developer from '@/pages/Developer'
 import Ops from '@/pages/Ops'
 import McpSetup from '@/pages/McpSetup'
 import ApiKeys from '@/pages/ApiKeys'
+import SiteStudio from '@/pages/SiteStudio'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 
@@ -27,6 +28,7 @@ const NAV_GROUPS = [
     links: [
       { to: '/', label: 'Демо-арена', icon: '⌘', end: true },
       { to: '/agents', label: 'Каталог агентов', icon: '◎' },
+      { to: '/studio', label: 'Site Studio', icon: '✦' },
     ],
   },
   {
@@ -167,6 +169,7 @@ export default function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/agents" element={<AgentsCatalog />} />
           <Route path="/agents/:id" element={<AgentDetail />} />
+          <Route path="/studio" element={<SiteStudio />} />
           <Route path="/conversations" element={<Conversations />} />
           <Route path="/plans" element={<Plans />} />
           <Route path="/plans/:id" element={<Plans />} />

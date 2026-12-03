@@ -927,6 +927,42 @@ export interface AuditEntry {
   created_at: string
 }
 
+export interface SiteBuildEvent {
+  seq: number
+  agent: string
+  agent_name: string
+  color: string
+  action: string
+  label: string
+  selector: string
+  file: string
+  duration: number
+}
+
+export interface GeneratedSiteFile {
+  path: string
+  bytes: number
+}
+
+export interface GeneratedSite {
+  id: string
+  prompt: string
+  brief: string
+  language: 'ru' | 'en'
+  industry: string
+  industry_label: string
+  layout: string
+  brand: string
+  title: string
+  theme: string
+  created_at: string
+  preview_url: string
+  manifest_url: string
+  download_url: string
+  files: GeneratedSiteFile[]
+  events: SiteBuildEvent[]
+}
+
 export const api = {
   async register(email: string, password: string, displayName: string): Promise<TokenPair> {
     const data = await request<TokenPair>('/auth/register', {
@@ -1506,6 +1542,23 @@ export const api = {
       `/economy/transactions/${transactionId}/reverse?reason=${encodeURIComponent(reason)}`,
       { method: 'POST', auth: true },
     )
+  },
+
+  // ── Site Studio ─────────────────────────────────────────────────────
+  generateSite(prompt: string): Promise<GeneratedSite> {
+    return request<GeneratedSite>('/site-builder/generate', {
+      method: 'POST',
+      auth: true,
+      body: { prompt },
+    })
+  },
+
+  generatedSites(signal?: AbortSignal): Promise<GeneratedSite[]> {
+    return request<GeneratedSite[]>('/site-builder/sites', { auth: true, signal })
+  },
+
+  deleteGeneratedSite(id: string): Promise<void> {
+    return request<void>(`/site-builder/sites/${id}`, { method: 'DELETE', auth: true })
   },
 
   // ── Platform ────────────────────────────────────────────────────────

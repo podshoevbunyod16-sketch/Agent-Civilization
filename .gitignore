@@ -30,5 +30,5 @@ var/
 # TypeScript build info
 *.tsbuildinfo
 
-# Local-only third-party Swarm Rebuild demo (upstream has no license)
-frontend/public/swarm-rebuild/
+# Local-only third-party Swarm Rebuild engine (upstream has no license)
+frontend/public/swarm-rebuild/swarm.js

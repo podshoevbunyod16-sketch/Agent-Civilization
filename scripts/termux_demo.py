@@ -24,6 +24,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+try:
+    from site_builder import GeneratedSite, generate_site
+except ImportError:  # pragma: no cover - when imported as scripts.termux_demo
+    from scripts.site_builder import GeneratedSite, generate_site
+
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_STATIC = ROOT / "frontend" / "dist"
 DEMO_EMAIL = "demo@agent-civilization.local"
@@ -49,6 +54,7 @@ INTEGRATIONS: list[dict] = []
 TEMPLATES: list[dict] = []
 APPEALS: list[dict] = []
 ANOMALIES: list[dict] = []
+GENERATED_SITES: dict[str, GeneratedSite] = {}
 STARTED_AT = time.time()
 
 DURATION_BY_KEY = {
@@ -1041,6 +1047,38 @@ def dispatch(method: str, path: str, query: dict[str, list[str]], body: dict) ->
     if path == "/platform/stats":
         return 200, platform_stats()
 
+    if path == "/site-builder/generate":
+        if method != "POST":
+            return 405, {"error": {"message": "Method not allowed", "code": "method_not_allowed"}}
+        prompt = str(body.get("prompt") or "").strip()
+        try:
+            site = generate_site(prompt)
+        except ValueError as exc:
+            return 422, {"error": {"message": str(exc), "code": "invalid_prompt"}}
+        GENERATED_SITES[site.id] = site
+        if len(GENERATED_SITES) > 24:
+            oldest = min(GENERATED_SITES.values(), key=lambda item: item.created_at)
+            GENERATED_SITES.pop(oldest.id, None)
+        return 201, site.public()
+
+    if path == "/site-builder/sites":
+        if method != "GET":
+            return 405, {"error": {"message": "Method not allowed", "code": "method_not_allowed"}}
+        sites = sorted(GENERATED_SITES.values(), key=lambda item: item.created_at, reverse=True)
+        return 200, [site.public() for site in sites]
+
+    site_match = re.fullmatch(r"/site-builder/sites/([0-9a-f]+)", path)
+    if site_match:
+        site = GENERATED_SITES.get(site_match.group(1))
+        if site is None:
+            return 404, {"error": {"message": "Generated site not found", "code": "not_found"}}
+        if method == "GET":
+            return 200, site.public()
+        if method == "DELETE":
+            GENERATED_SITES.pop(site.id, None)
+            return 204, None
+        return 405, {"error": {"message": "Method not allowed", "code": "method_not_allowed"}}
+
     if path == "/auth/login" or path == "/auth/register":
         return 200, token_pair()
     if path == "/auth/refresh":
@@ -1914,6 +1952,13 @@ class DemoHandler(BaseHTTPRequestHandler):
                 self.send_json(status, payload)
             return
 
+        if path.startswith("/generated/"):
+            if method != "GET":
+                self.send_json(405, {"error": {"message": "Method not allowed", "code": "method_not_allowed"}})
+                return
+            self.serve_generated(path)
+            return
+
         if path.startswith("/api/v1/"):
             api_path = path[len("/api/v1"):]
             try:
@@ -1981,6 +2026,37 @@ class DemoHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def serve_generated(self, path: str) -> None:
+        parts = [part for part in path.split("/") if part]
+        if len(parts) < 2:
+            self.send_json(404, {"error": {"message": "Generated site not found", "code": "not_found"}})
+            return
+        with LOCK:
+            site = GENERATED_SITES.get(parts[1])
+        if site is None:
+            self.send_json(404, {"error": {"message": "Generated site not found. Generate one in /studio.", "code": "not_found"}})
+            return
+        filename = "/".join(parts[2:]) or "index.html"
+        content = site.files.get(filename)
+        if content is None:
+            self.send_json(404, {"error": {"message": f"Generated file not found: {filename}", "code": "not_found"}})
+            return
+        content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        if filename.endswith(".html"):
+            content_type = "text/html; charset=utf-8"
+        elif filename.endswith(".css"):
+            content_type = "text/css; charset=utf-8"
+        elif filename.endswith(".json"):
+            content_type = "application/json; charset=utf-8"
+        data = content.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(data)

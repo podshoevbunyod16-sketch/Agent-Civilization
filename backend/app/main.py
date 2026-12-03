@@ -21,6 +21,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.staticfiles import StaticFiles
 
 from app.api.v1.endpoints.root_mcp import router as root_mcp_router
+from app.api.v1.endpoints.site_builder import generated_router as site_builder_generated_router
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.errors import register_exception_handlers
@@ -218,14 +219,14 @@ def create_app() -> FastAPI:
     # CORS: "*" + credentials — невалидная и опасная комбинация.
     # Без явного списка origins в production приложение не стартует;
     # в development разрешаем только localhost-дефолты.
-    origins = settings.cors_origins or (
-        []
-        if settings.is_production
-        else [
+    origins = settings.effective_cors_origins()
+    if not origins and not settings.is_production:
+        origins = [
             "http://localhost:5173",
             "http://localhost:8000",
+            "http://127.0.0.1:5173",
+            "http://127.0.0.1:8000",
         ]
-    )
     allow_credentials = True
     if "*" in origins:
         if settings.is_production:
@@ -254,6 +255,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_prefix)
     app.include_router(root_mcp_router)
+    app.include_router(site_builder_generated_router)
 
     @app.get("/metrics", include_in_schema=False, response_class=Response)
     async def root_metrics(

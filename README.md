@@ -24,6 +24,7 @@
 - Swagger: http://localhost:8000/docs
 - MCP: http://localhost:8000/mcp
 - Публичный Render demo stack: [docs/RENDER_DEMO_RU.md](docs/RENDER_DEMO_RU.md)
+- Деплой на Render, Railway и любой Docker PaaS: [docs/DEPLOY_RU.md](docs/DEPLOY_RU.md)
 - Инструкции внешнего клиента/HTTPS: [docs/MCP_CONNECT.md](docs/MCP_CONNECT.md)
 - Текст питча на 3 минуты: [docs/PITCH.md](docs/PITCH.md)
 - Снимок UI (Playwright опционально): `python scripts/capture_demo.py --url http://localhost:5173`; снимок попадёт в `docs/media/`.
