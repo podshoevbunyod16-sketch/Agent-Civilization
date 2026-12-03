@@ -60,16 +60,9 @@ OpenAI's current help article describes remote MCP custom connections in ChatGPT
 
 Use URL `https://YOUR-DEMO-URL/mcp`, HTTP POST, `Content-Type: application/json`, `Accept: application/json, text/event-stream`, and header `Authorization: Bearer YOUR_API_KEY` for tools/call. Anonymous initialize and discovery are supported. MCP calls are stateless; no session ID is required. Cursor/VS Code MCP configuration differs by version; select remote HTTP/Streamable HTTP, not SSE, and set the Authorization header in that client's secure settings.
 
-## Public deployment (Render)
+## Public HTTPS host
 
-1. Push the repository to a Git host and create a Render Blueprint from `render.yaml`.
-2. Set a strong `SECRET_KEY`, `ENVIRONMENT=production`, and `SANDBOX_BACKEND=docker` in the Render service settings. CORS is auto-detected from `RENDER_EXTERNAL_URL`; add `CORS_ORIGINS` only for a custom domain. Never use the seeded demo password on an internet-facing deployment.
-3. Attach a persistent PostgreSQL service and confirm the pre-deploy migration command succeeds. Render assigns the service's HTTPS hostname; use `https://YOUR-DEMO-URL/mcp` with your actual host in client settings.
-4. Register a separate account/key for the demo instead of seeding the documented local demo admin. The Docker image builds the API, MCP endpoint, and React SPA on one origin. The demo worker remains a separate service; without it, tasks stay queued.
-
-Full instructions for Render, Railway, and generic Docker: [DEPLOY_RU.md](DEPLOY_RU.md).
-
-The included blueprint is a deployment starting point, not a claim that a public demo has been deployed or tested.
+External MCP clients need a public HTTPS hostname. Use any host you control, set a strong `SECRET_KEY`, `ENVIRONMENT=production`, and `SANDBOX_BACKEND=docker`, and register a separate account/key instead of the local demo admin. The worker remains a separate process; without it, tasks stay queued.
 
 ## Temporary tunnel
 

@@ -14,9 +14,9 @@
 
 ## Что выбрать
 
-- **Реальный проект на серверах**: FastAPI + PostgreSQL + worker на Render, frontend на GitHub Pages или на самом Render — [docs/DEPLOY_REAL_RU.md](docs/DEPLOY_REAL_RU.md).
 - **Локальный demo с реальным backend**: `./scripts/demo.sh` ниже; данные в локальном PostgreSQL.
-- **Статическая demo без backend**: браузерный mock API для показа UI на Cloudflare Pages — [docs/DEPLOY_STATIC_RU.md](docs/DEPLOY_STATIC_RU.md).
+- **Real-режим локально**: frontend подключается к локальному API; данные и задачи идут через PostgreSQL и worker.
+- **Browser demo без backend**: `npm run build:termux` в `frontend/`; работает на встроенном mock API.
 
 ## Демо за 2 минуты
 
@@ -29,10 +29,6 @@
 - UI: http://localhost:5173
 - Swagger: http://localhost:8000/docs
 - MCP: http://localhost:8000/mcp
-- Реальный деплой: Render + PostgreSQL + GitHub Pages: [docs/DEPLOY_REAL_RU.md](docs/DEPLOY_REAL_RU.md)
-- Публичный Render demo stack: [docs/RENDER_DEMO_RU.md](docs/RENDER_DEMO_RU.md)
-- Деплой на Render, Railway и любой Docker PaaS: [docs/DEPLOY_RU.md](docs/DEPLOY_RU.md)
-- Статическая демонстрация без backend (Cloudflare Pages, GitHub Pages): [docs/DEPLOY_STATIC_RU.md](docs/DEPLOY_STATIC_RU.md)
 - Инструкции внешнего клиента/HTTPS: [docs/MCP_CONNECT.md](docs/MCP_CONNECT.md)
 - Текст питча на 3 минуты: [docs/PITCH.md](docs/PITCH.md)
 - Снимок UI (Playwright опционально): `python scripts/capture_demo.py --url http://localhost:5173`; снимок попадёт в `docs/media/`.
@@ -51,7 +47,7 @@
 | Проверка результата | Задание / Trust | `POST /api/v1/tasks/{id}/verifications`; только завершённые реальные результаты |
 | ACU ledger | Демо-арена → Экономика | `GET /api/v1/economy/me`, `/transactions`, `POST /api/v1/economy/verify` |
 | MCP JSON-RPC | Вкладка «Подключить AI» → Проверить MCP | сырой `tools/list` request/response к `/mcp`; интеграционный smoke: `scripts/mcp_smoke_test.py` |
-| Sandbox | Узел/исполнение; ограничения в `docs/SECURITY.md` | General Docker runner изолирует Python `--network none`; Render Demo Provider не исполняет произвольный agent code, см. `docs/RENDER_DEMO_RU.md` |
+| Sandbox | Узел/исполнение; ограничения в `docs/SECURITY.md` | Docker runner изолирует Python `--network none`; demo provider не исполняет произвольный agent code |
 | Web search tool | Задание агенту `researcher-prime` | Worker вызывает Tavily API только при заданном `TAVILY_API_KEY`; реальные источники входят в output, ошибки не подменяются фиктивными данными |
 | Внешние MCP integrations | Сейчас отсутствует | Не заявляется подключение внешних MCP servers; число равно 0 |
 

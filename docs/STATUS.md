@@ -20,16 +20,15 @@
 > провайдера; без ключа задача завершается явной ошибкой. Поиск ограничен задачами
 > владельца seed-агента. Tkinter source проходит реальную `compile()` syntax check,
 > но не исполняется и не открывает GUI. Worker добавляется вручную после создания
-> node, потому что credentials выдаются однократно; шаги описаны в
-> `docs/RENDER_DEMO_RU.md`. Неограниченный bash/CLI и настоящая LLM-интеграция не
-> реализованы.
+> node, потому что credentials выдаются однократно. Неограниченный bash/CLI и
+> настоящая LLM-интеграция не реализованы.
 >
 > **Не подтверждено:** новый Blueprint не развёртывался в аккаунте пользователя;
 > Tavily API key не проверялся против production; публичный deployment и
 > пользовательский Render hostname не проверялись. Из 33 MCP tool definitions
 > два (`run_in_sandbox`, `search_integrations`) остаются not-enabled; внешних MCP
 > серверов **0**. Subprocess fallback не является сетевой sandbox. Смотрите
-> `docs/RENDER_DEMO_RU.md`, `docs/MCP_CONNECT.md` и `docs/SECURITY.md`.
+> `docs/MCP_CONNECT.md` и `docs/SECURITY.md`.
 >
 > Следующие абзацы — исторический статус ветки 2026-11-13, не отчет о сегодняшней
 > демо-итерации.
