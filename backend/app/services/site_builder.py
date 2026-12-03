@@ -14,7 +14,7 @@ import json
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -537,7 +537,7 @@ def _brand_from_prompt(prompt: str, industry: str, lang: str) -> str:
 
 def _theme_for(prompt: str, industry: str) -> dict[str, str]:
     choices = PREFERRED_THEMES.get(industry, list(range(len(THEMES))))
-    digest = hashlib.sha256(f"{industry}:{prompt}".encode("utf-8")).digest()
+    digest = hashlib.sha256(f"{industry}:{prompt}".encode()).digest()
     return THEMES[choices[digest[0] % len(choices)]]
 
 
@@ -609,7 +609,7 @@ def _build_manifest(
         "files": [{"path": path, "bytes": len(content.encode("utf-8"))} for path, content in files.items()],
         "events": events,
         "preview": f"/generated/{site_id}/",
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
     }
 
 
@@ -860,7 +860,9 @@ def _render_html(
     c = COPY[lang]
     nav_links = "".join(
         f'<a href="#{anchor}">{_esc(label)}</a>'
-        for anchor, label in zip(("features", "workflow", "showcase", "contact"), c["nav"])
+        for anchor, label in zip(
+            ("features", "workflow", "showcase", "contact"), c["nav"], strict=False
+        )
     )
     stats_html = "".join(
         f'<div class="stat"><b>{_esc(value)}</b><span>{_esc(label)}</span></div>' for value, label in stats
@@ -1131,5 +1133,5 @@ def generate_site(prompt: str) -> GeneratedSite:
         theme=theme,
         files=files,
         manifest=manifest,
-        created_at=datetime.now(timezone.utc).isoformat(),
+        created_at=datetime.now(UTC).isoformat(),
     )
