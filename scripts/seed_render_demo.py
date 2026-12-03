@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "backend"))
 
-from scripts.seed_demo import AGENTS, DEMO_AGENT_SLUGS  # noqa: E402
+from scripts.seed_demo import AGENTS, DEMO_AGENT_SLUGS
 
 
 def demo_specs() -> list[dict]:

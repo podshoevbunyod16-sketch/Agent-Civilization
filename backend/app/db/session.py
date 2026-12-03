@@ -46,16 +46,14 @@ def create_engine(url: str | None = None) -> AsyncEngine:
 
 
 def get_engine() -> AsyncEngine:
-    global _engine
+    global _engine, _session_factory
     if _engine is None:
         _engine = create_engine()
         _session_factory = async_sessionmaker(_engine, expire_on_commit=False)
-        globals()["_session_factory"] = _session_factory
     return _engine
 
 
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
-    global _session_factory
     if _session_factory is None:
         get_engine()
         assert _session_factory is not None

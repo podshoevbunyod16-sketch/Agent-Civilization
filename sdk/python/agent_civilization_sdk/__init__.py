@@ -19,5 +19,5 @@ HTTP/JSON API. Такой же клиент можно сгенерироват�
 from agent_civilization_sdk.client import ApiError, Client, NodeClient
 from agent_civilization_sdk.worker import AgentWorker, agent_function
 
-__all__ = ["ApiError", "Client", "NodeClient", "AgentWorker", "agent_function", "__version__"]
+__all__ = ["AgentWorker", "ApiError", "Client", "NodeClient", "__version__", "agent_function"]
 __version__ = "0.2.0"

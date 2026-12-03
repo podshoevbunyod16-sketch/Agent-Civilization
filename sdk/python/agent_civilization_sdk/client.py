@@ -336,15 +336,15 @@ class Client:
         from pathlib import Path
 
         files = self.template(slug)["files"]
-        root = Path(target_dir)
+        root = Path(target_dir).resolve()
         written: list[str] = []
         for item in files:
             path = (root / item["path"]).resolve()
-            if not str(path).startswith(str(root.resolve())):
+            if not path.is_relative_to(root):
                 raise ValueError(f"небезопасный путь в шаблоне: {item['path']}")
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(item["content"], encoding="utf-8")
-            written.append(str(path.relative_to(root.resolve())))
+            written.append(str(path.relative_to(root)))
         return written
 
     def integrations(self, **params: Any) -> list[dict[str, Any]]:
@@ -396,12 +396,11 @@ class NodeClient:
     def _signature(self, method: str, path: str, body: bytes) -> dict[str, str]:
         timestamp = str(int(time.time()))
         nonce = uuid.uuid4().hex
-        signed_path = (
-            path[len(self.api_prefix) :] if path.startswith(self.api_prefix) else path
-        )
+        signed_path = path.removeprefix(self.api_prefix)
         body_hash = hashlib.sha256(body or b"").hexdigest()
-        canonical = "\n".join(
-            [self.node_key, method.upper(), signed_path, timestamp, nonce, body_hash]
+        canonical = (
+            f"{self.node_key}\n{method.upper()}\n{signed_path}\n"
+            f"{timestamp}\n{nonce}\n{body_hash}"
         )
         signature = hmac.new(
             bytes.fromhex(self._key), canonical.encode(), hashlib.sha256

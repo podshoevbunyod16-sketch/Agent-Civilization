@@ -1,6 +1,6 @@
 """Общие фикстуры тестов.
 
-* Тесты работают на РЕАЛЬНОМ PostgreSQL 16 (встроенный pgserver, temp-каталог).
+* Тесты работают на РЕАЛЬНОМ PostgreSQL (pgserver или системный fallback, temp-каталог).
 * Схема создаётся НАСТОЯЩИМИ миграциями Alembic, а не create_all().
 * Redis подменяется fakeredis (быстро, без внешнего сервиса).
 * Окружение выставляется до импорта `app.*`, чтобы настройки были корректны.
@@ -9,10 +9,14 @@
 from __future__ import annotations
 
 import asyncio
+import atexit
 import os
+import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -29,11 +33,136 @@ _TEST_DB = f"ac_test_{uuid.uuid4().hex[:8]}"
 _pg_server = None
 
 
+class _SystemPostgres:
+    """Fallback для платформ без pgserver (Termux/Android): системный PostgreSQL."""
+
+    def __init__(self) -> None:
+        root = Path(_PG_TMPDIR)
+        self.data_dir = root / "pgdata"
+        self.socket_dir = root / "socket"
+        self.log_file = root / "postgres.log"
+        self.port = 0
+
+    @staticmethod
+    def _require(name: str) -> str:
+        path = shutil.which(name)
+        if not path:
+            raise RuntimeError(
+                f"pgserver не установлен и не найдена команда '{name}'. "
+                "Установите pgserver или системный PostgreSQL."
+            )
+        return path
+
+    def start(self) -> None:
+        initdb = self._require("initdb")
+        self._require("pg_ctl")
+        self._require("pg_isready")
+        self._require("psql")
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.socket_dir.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            [
+                initdb,
+                "-D",
+                str(self.data_dir),
+                "-U",
+                "postgres",
+                "--auth=trust",
+                "--encoding=UTF8",
+                "--no-locale",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind(("127.0.0.1", 0))
+            self.port = int(sock.getsockname()[1])
+        pg_ctl = self._require("pg_ctl")
+        subprocess.run(
+            [
+                pg_ctl,
+                "-D",
+                str(self.data_dir),
+                "-l",
+                str(self.log_file),
+                "-o",
+                f"-k {self.socket_dir} -p {self.port}",
+                "-w",
+                "start",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        pg_isready = self._require("pg_isready")
+        for _ in range(60):
+            ready = subprocess.run(
+                [
+                    pg_isready,
+                    "-h",
+                    str(self.socket_dir),
+                    "-p",
+                    str(self.port),
+                    "-U",
+                    "postgres",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if ready.returncode == 0:
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError(f"PostgreSQL не стал готов. Лог: {self.log_file}")
+        atexit.register(self.cleanup)
+
+    def psql(self, sql: str) -> str:
+        result = subprocess.run(
+            [
+                self._require("psql"),
+                "-h",
+                str(self.socket_dir),
+                "-p",
+                str(self.port),
+                "-U",
+                "postgres",
+                "-d",
+                "postgres",
+                "-tA",
+                "-c",
+                sql,
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return result.stdout
+
+    def get_uri(self) -> str:
+        return f"postgresql://postgres@/postgres?host={self.socket_dir}&port={self.port}"
+
+    def cleanup(self) -> None:
+        pg_ctl = shutil.which("pg_ctl")
+        if pg_ctl and self.data_dir.exists():
+            subprocess.run(
+                [pg_ctl, "-D", str(self.data_dir), "-m", "fast", "stop"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+
 def _bootstrap_postgres() -> str:
     global _pg_server
-    import pgserver
+    try:
+        import pgserver
+    except ImportError:
+        _pg_server = _SystemPostgres()
+        _pg_server.start()
+    else:
+        _pg_server = pgserver.get_server(_PG_TMPDIR, cleanup_mode="delete")
 
-    _pg_server = pgserver.get_server(_PG_TMPDIR, cleanup_mode="delete")
     _pg_server.psql(f'CREATE DATABASE "{_TEST_DB}";')
     host = _pg_server.get_uri().split("host=")[-1]
     return f"postgresql+asyncpg://postgres@/{_TEST_DB}?host={host}"

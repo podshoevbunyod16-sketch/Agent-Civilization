@@ -29,7 +29,11 @@ if [[ ! -x "$PYTHON" ]]; then
   "$ROOT/.venv/bin/pip" install -e "$ROOT/backend" || fail "Не удалось установить backend зависимости."
 fi
 if ! "$PYTHON" -c 'import pgserver' >/dev/null 2>&1; then
-  "$ROOT/.venv/bin/pip" install pgserver || fail "Fallback PostgreSQL pgserver не удалось установить."
+  if command -v initdb >/dev/null 2>&1 && command -v pg_ctl >/dev/null 2>&1; then
+    info "pgserver недоступен; будет использован системный PostgreSQL"
+  else
+    "$ROOT/.venv/bin/pip" install pgserver || fail "Fallback PostgreSQL pgserver не удалось установить."
+  fi
 fi
 if [[ ! -d "$ROOT/frontend/node_modules" ]]; then
   info "Устанавливаю зависимости frontend (npm ci)"
@@ -49,14 +53,14 @@ elif [[ "$USE_DOCKER" == true ]]; then
   done
   DATABASE_URL_VALUE="${DATABASE_URL_VALUE:-postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/agent_civilization}"
 else
-  info "Docker не найден; запускаю PostgreSQL 16 fallback через pgserver"
+  info "Docker не найден; запускаю локальный PostgreSQL (pgserver или системный)"
   if [[ ! -f "$ROOT/var/demo-db.pid" ]] || ! kill -0 "$(cat "$ROOT/var/demo-db.pid")" 2>/dev/null; then
     nohup "$PYTHON" "$ROOT/scripts/dev_db.py" >"$ROOT/var/demo-db.log" 2>&1 & echo $! >"$ROOT/var/demo-db.pid"
   fi
   for attempt in $(seq 1 60); do
     DATABASE_URL_VALUE="$(sed -n 's/^DATABASE_URL=//p' "$ROOT/var/demo-db.log" | tail -1)"
     [[ -n "$DATABASE_URL_VALUE" ]] && break
-    [[ "$attempt" -lt 60 ]] || { tail -60 "$ROOT/var/demo-db.log" || true; fail "pgserver не стал готов; проверьте pgserver binaries."; }
+    [[ "$attempt" -lt 60 ]] || { tail -60 "$ROOT/var/demo-db.log" || true; fail "PostgreSQL не стал готов; проверьте pgserver или системный PostgreSQL."; }
     sleep 1
   done
 fi

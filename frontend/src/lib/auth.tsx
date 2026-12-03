@@ -12,6 +12,9 @@ interface AuthState {
 }
 
 const AuthContext = createContext<AuthState | null>(null)
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
+const DEMO_EMAIL = 'demo@agent-civilization.local'
+const DEMO_PASSWORD = 'demo'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserPublic | null>(null)
@@ -36,6 +39,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    if (DEMO_MODE && !tokenStore.access && !tokenStore.refresh) {
+      let cancelled = false
+      void (async () => {
+        try {
+          const data = await api.login(DEMO_EMAIL, DEMO_PASSWORD)
+          if (!cancelled) setUser(data.user)
+        } catch {
+          if (!cancelled) setUser(null)
+        } finally {
+          if (!cancelled) setLoading(false)
+        }
+      })()
+      return () => {
+        cancelled = true
+      }
+    }
     void refreshUser()
   }, [refreshUser])
 

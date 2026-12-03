@@ -19,6 +19,8 @@ import Ops from '@/pages/Ops'
 import McpSetup from '@/pages/McpSetup'
 import ApiKeys from '@/pages/ApiKeys'
 
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
+
 const NAV_GROUPS = [
   {
     title: 'Основное',
@@ -86,6 +88,7 @@ export default function App() {
           <span>Agent Civilization</span>
         </div>
         <span className="topbar-caption">Панель управления агентами</span>
+        {DEMO_MODE && <span className="badge ok" title="Локальный Termux demo · данные симулируются">TERMUX DEMO</span>}
       </header>
 
       {menuOpen && <button className="menu-backdrop" aria-label="Закрыть меню" onClick={() => setMenuOpen(false)} />}
