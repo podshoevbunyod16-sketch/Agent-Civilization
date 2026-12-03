@@ -69,8 +69,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npm run build:static
-      - run: node scripts/make-404.mjs
 
   docker:
     name: Docker image builds
