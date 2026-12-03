@@ -5,8 +5,11 @@ import path from 'node:path'
 // Backend проксируется через dev-сервер: браузер клиента никогда не
 // обращается к localhost напрямую (важно для превью в браузере).
 const API_TARGET = process.env.VITE_API_PROXY ?? 'http://127.0.0.1:8000'
+const BASE_PATH = process.env.VITE_BASE_PATH ?? '/'
+const base = BASE_PATH.endsWith('/') ? BASE_PATH : `${BASE_PATH}/`
 
 export default defineConfig({
+  base,
   plugins: [react()],
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   server: {

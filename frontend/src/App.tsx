@@ -21,6 +21,7 @@ import ApiKeys from '@/pages/ApiKeys'
 import SiteStudio from '@/pages/SiteStudio'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
+const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === 'true'
 
 const NAV_GROUPS = [
   {
@@ -90,7 +91,11 @@ export default function App() {
           <span>Agent Civilization</span>
         </div>
         <span className="topbar-caption">Панель управления агентами</span>
-        {DEMO_MODE && <span className="badge ok" title="Локальный Termux demo · данные симулируются">TERMUX DEMO</span>}
+        {DEMO_MODE && (
+          <span className="badge ok" title={STATIC_DEMO ? 'Статическая демонстрация · данные в браузере' : 'Локальный Termux demo · данные симулируются'}>
+            {STATIC_DEMO ? 'STATIC DEMO' : 'TERMUX DEMO'}
+          </span>
+        )}
       </header>
 
       {menuOpen && <button className="menu-backdrop" aria-label="Закрыть меню" onClick={() => setMenuOpen(false)} />}

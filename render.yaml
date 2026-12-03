@@ -1,6 +1,7 @@
-# One-origin investor demo stack: FastAPI serves both the API and the React SPA.
-# Add the Background Worker manually after creating its one-time node credentials.
-# It uses the deterministic allow-listed Demo Provider and never executes registry code.
+# Real API+SPA stack: FastAPI serves both the API and the React SPA.
+# PostgreSQL stores real accounts, agents, tasks, plans and ledger data.
+# Add a node worker manually after creating one-time node credentials.
+# Use a Docker-capable node for untrusted agents; Demo Provider is only for demo.
 services:
   - type: web
     name: agent-civilization-1

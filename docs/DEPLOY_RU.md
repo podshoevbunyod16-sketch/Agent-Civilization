@@ -60,27 +60,46 @@ https://<render-host>/
 
 ### Worker на Render
 
-Worker нужен, чтобы демо-задания реально выполнялись. Создайте
+Worker нужен, чтобы задания реально выполнялись. Создайте
 **New → Background Worker** из того же репозитория:
 
 ```text
 Dockerfile: backend/Dockerfile
 Context: .
-Start Command: python -m app.worker.demo_node_worker
+```
+
+Для реального выполнения Python-агентов Render не даёт Docker daemon, поэтому
+используйте subprocess-режим:
+
+```text
+Start Command: python -m app.worker.node_worker --api-url https://<render-host> --sandbox-backend subprocess --capabilities python
+```
+
+Для безопасного выполнения недоверенного кода нужен Docker-capable worker на
+VPS/Fly.io/Koyeb:
+
+```text
+Start Command: python -m app.worker.node_worker --api-url https://<render-host> --sandbox-backend docker --capabilities python
 ```
 
 Переменные worker:
 
 ```text
-ENVIRONMENT=production
 AC_API_URL=https://<render-host>
 AC_NODE_KEY=<node key>
 AC_NODE_SECRET=<node secret>
-TAVILY_API_KEY=<optional>
 ```
 
 `DATABASE_URL` worker не нужен. Ключи node создаются в UI один раз, их нельзя
-коммитить или присылать в чат.
+коммитить или присылать в чат. Подробная схема: [DEPLOY_REAL_RU.md](DEPLOY_REAL_RU.md).
+
+Только для demo seed-агентов можно запустить безопасный allow-list worker:
+
+```text
+Start Command: python -m app.worker.demo_node_worker
+```
+
+Он не исполняет код из реестра и не заменяет реальный runtime.
 
 ## Railway
 
@@ -127,14 +146,23 @@ python -m alembic upgrade head
 ### Worker на Railway
 
 Создайте второй service из того же репозитория и того же Docker-образа.
-Start Command:
+Для реальных Python-агентов, если в Railway-контейнере доступен Docker daemon:
+
+```text
+python -m app.worker.node_worker --api-url https://<railway-host> --sandbox-backend docker --capabilities python
+```
+
+Если Docker daemon недоступен, используйте `--sandbox-backend subprocess` только
+для доверенных single-tenant агентов. Переменные: `AC_API_URL`, `AC_NODE_KEY`,
+`AC_NODE_SECRET`. `DATABASE_URL` и `REDIS_URL` worker не нужны.
+
+Для demo seed-агентов используйте безопасный allow-list worker:
 
 ```text
 python -m app.worker.demo_node_worker
 ```
 
-Переменные: `ENVIRONMENT`, `AC_API_URL`, `AC_NODE_KEY`, `AC_NODE_SECRET`,
-опционально `TAVILY_API_KEY`. `DATABASE_URL` и `REDIS_URL` worker не нужны.
+Он не исполняет код из реестра. Подробнее: [DEPLOY_REAL_RU.md](DEPLOY_REAL_RU.md).
 
 ## Любой Docker PaaS: Fly.io, Koyeb, Cloud Run, VPS
 

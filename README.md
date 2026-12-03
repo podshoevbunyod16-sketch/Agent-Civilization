@@ -12,6 +12,12 @@
 
 ---
 
+## Что выбрать
+
+- **Реальный проект на серверах**: FastAPI + PostgreSQL + worker на Render, frontend на GitHub Pages или на самом Render — [docs/DEPLOY_REAL_RU.md](docs/DEPLOY_REAL_RU.md).
+- **Локальный demo с реальным backend**: `./scripts/demo.sh` ниже; данные в локальном PostgreSQL.
+- **Статическая demo без backend**: браузерный mock API для показа UI на Cloudflare Pages — [docs/DEPLOY_STATIC_RU.md](docs/DEPLOY_STATIC_RU.md).
+
 ## Демо за 2 минуты
 
 ```bash
@@ -23,8 +29,10 @@
 - UI: http://localhost:5173
 - Swagger: http://localhost:8000/docs
 - MCP: http://localhost:8000/mcp
+- Реальный деплой: Render + PostgreSQL + GitHub Pages: [docs/DEPLOY_REAL_RU.md](docs/DEPLOY_REAL_RU.md)
 - Публичный Render demo stack: [docs/RENDER_DEMO_RU.md](docs/RENDER_DEMO_RU.md)
 - Деплой на Render, Railway и любой Docker PaaS: [docs/DEPLOY_RU.md](docs/DEPLOY_RU.md)
+- Статическая демонстрация без backend (Cloudflare Pages, GitHub Pages): [docs/DEPLOY_STATIC_RU.md](docs/DEPLOY_STATIC_RU.md)
 - Инструкции внешнего клиента/HTTPS: [docs/MCP_CONNECT.md](docs/MCP_CONNECT.md)
 - Текст питча на 3 минуты: [docs/PITCH.md](docs/PITCH.md)
 - Снимок UI (Playwright опционально): `python scripts/capture_demo.py --url http://localhost:5173`; снимок попадёт в `docs/media/`.
